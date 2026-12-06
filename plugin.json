@@ -1,0 +1,57 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "beautiful-cli-rust",
+  "version": "0.1.0",
+  "description": "Write, review, port, and enforce idiomatic cross-platform CLI and TUI tools on Rust: three skills distilled from the facta Rust CLI handbook, plus a stdlib-Python lint pack for the exit-code table, the stdout/stderr split, TTY gating and terminal sanitizing.",
+  "author": {
+    "name": "Facta-Dev",
+    "url": "https://github.com/Facta-Dev"
+  },
+  "homepage": "https://github.com/Facta-Dev/beautiful-cli-rust",
+  "repository": "https://github.com/Facta-Dev/beautiful-cli-rust",
+  "license": "MIT",
+  "keywords": [
+    "best-practices",
+    "cli",
+    "code-review",
+    "crossterm",
+    "cross-platform",
+    "exit-codes",
+    "porting",
+    "ratatui",
+    "rust",
+    "skill",
+    "terminal",
+    "tui"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Beautiful CLI Rust",
+        "shortDescription": "Write, review, port Rust CLIs",
+        "longDescription": "Three skills for command-line and TUI developers on Rust, distilled from the facta Rust CLI handbook (PLAYBOOK_CLI_RUST.md).\n\ncli-rust-best-practices guides new CLI code: one headless core with TUI, print, JSON and stream-json frontends; stdout as data and stderr as diagnostics; a versioned exit-code table; TTY-aware behavior; the TerminalGuard lifecycle guard; untrusted-text sanitization; the platform/ boundary; and cross-platform paths, shells and signals.\n\ncli-rust-review reviews a command, clap parser, output path, TUI, or diff and returns a prioritized report. Architecture and stream/exit contracts rank above everything. Every finding cites a file and line, the rule it breaks, and the smallest fix.\n\ncli-rust-port ports POSIX shell scripts, legacy Python/Go/Node CLIs, Click/Typer/cobra/commander CLIs, or a TUI to a structured Rust CLI with the same behavior. It ports the original tests first and writes a PORTING.md.\n\nThe skills contain instructions and reference text only. They make no network calls and collect no data. When a Rust toolchain is available, the skills run cargo, clippy and rustfmt on your project; without one, they work from the code alone. A stdlib-Python lint pack that enforces the CLI-specific rules clippy cannot see is available in the GitHub repository.",
+        "developerName": "Facta-Dev",
+        "category": "Developer Tools",
+        "capabilities": [
+          "Write scriptable, cross-platform Rust CLIs and TUIs",
+          "Review Rust CLI code with cited rules",
+          "Port scripts and legacy CLIs to Rust with the same behavior"
+        ],
+        "websiteURL": "https://github.com/Facta-Dev/beautiful-cli-rust",
+        "supportURL": "https://github.com/Facta-Dev/beautiful-cli-rust/issues",
+        "privacyPolicyURL": "https://github.com/Facta-Dev/beautiful-cli-rust/blob/main/PRIVACY.md",
+        "defaultPrompt": [
+          "Review this Rust CLI's exit codes and output paths",
+          "Port this bash script to a structured Rust CLI",
+          "Design the print and JSON modes for this command"
+        ],
+        "brandColor": "#B7410E",
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/icon.png"
+      },
+      "publication": {
+        "release_notes": "Initial release: three Rust CLI skills, the headless-core and stream contract, and a stdlib-Python lint pack for the CLI-specific rules."
+      }
+    }
+  }
+}

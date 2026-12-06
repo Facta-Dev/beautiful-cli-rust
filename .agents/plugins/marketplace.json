@@ -1,0 +1,20 @@
+{
+  "name": "beautiful-cli-rust",
+  "interface": {
+    "displayName": "Beautiful CLI Rust"
+  },
+  "plugins": [
+    {
+      "name": "beautiful-cli-rust",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

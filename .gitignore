@@ -1,0 +1,15 @@
+.DS_Store
+__pycache__/
+.pytest_cache/
+dist/
+CLAUDE.local.md
+.claude/settings.local.json
+.claude/install-state.json
+.claude/backups/
+.claude/logs/
+.codegraph/
+.claude/costs.json
+graphify-out/
+.ruff_cache/
+*.pyc
+*.pyo

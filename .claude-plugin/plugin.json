@@ -1,0 +1,31 @@
+{
+  "name": "beautiful-cli-rust",
+  "version": "0.1.0",
+  "description": "Write, review, port, and enforce idiomatic cross-platform CLI and TUI tools on Rust: three skills distilled from the facta Rust CLI handbook (PLAYBOOK_CLI_RUST.md), plus a stdlib-Python lint pack that enforces the exit-code table, the stdout/stderr split, TTY gating, terminal sanitizing and the platform boundary.",
+  "license": "MIT",
+  "author": {
+    "name": "Facta-Dev",
+    "url": "https://github.com/Facta-Dev"
+  },
+  "homepage": "https://github.com/Facta-Dev/beautiful-cli-rust",
+  "repository": "https://github.com/Facta-Dev/beautiful-cli-rust",
+  "keywords": [
+    "best-practices",
+    "cli",
+    "code-review",
+    "crossterm",
+    "cross-platform",
+    "exit-codes",
+    "porting",
+    "ratatui",
+    "rust",
+    "skill",
+    "terminal",
+    "tui"
+  ],
+  "skills": [
+    "./skills/cli-rust-best-practices",
+    "./skills/cli-rust-port",
+    "./skills/cli-rust-review"
+  ]
+}

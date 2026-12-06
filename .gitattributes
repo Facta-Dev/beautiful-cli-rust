@@ -1,0 +1,7 @@
+# PNG assets are images, not text to diff.
+assets/*.png binary
+
+# Rust fixtures and the lint pack are not source for a formatter or a
+# language-specific diff driver.
+lints/fixtures/** -diff linguist-generated
+scripts/*.py -diff
