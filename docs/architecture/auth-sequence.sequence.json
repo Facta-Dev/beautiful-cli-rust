@@ -1,0 +1,128 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "beautiful-cli-rust — Credential & secret trust boundary",
+    "subtitle": "No authentication exists in this skills pack; the trust boundary it teaches is the OAuth 2.0 device flow and the secrets-redacted rule.",
+    "quality_profile": "showcase",
+    "output": "auth-sequence.sequence.html",
+    "repository": {
+      "url": "https://github.com/Facta-Dev/beautiful-cli-rust.git",
+      "revision": "3f276f5bf56e601dcfd725985e1df209db4debba",
+      "link_mode": "web"
+    },
+    "views": [
+      {
+        "id": "request",
+        "label": "Request",
+        "focus": ["user", "cli", "endpoint", "console"],
+        "note": "A headless run asks the token endpoint; only the CLI touches the credential, and only stderr carries the user_code."
+      },
+      {
+        "id": "store",
+        "label": "Store",
+        "focus": ["cli", "keystore", "console"],
+        "note": "The token lands in the OS keystore; it is never a flag and never reaches stdout."
+      }
+    ],
+    "legend": {
+      "mode": "all",
+      "entries": {
+        "security": { "label": "credential / secret" },
+        "return": { "label": "response / branch" }
+      }
+    }
+  },
+  "participants": [
+    { "id": "user", "type": "external", "label": "User", "sublabel": "headless · SSH · CI" },
+    {
+      "id": "cli",
+      "type": "backend",
+      "label": "CLI",
+      "sublabel": "headless core · no TTY",
+      "sources": [
+        { "path": "skills/cli-rust-best-practices/references/platform-and-security.md", "line": 163, "end_line": 177 }
+      ]
+    },
+    {
+      "id": "endpoint",
+      "type": "external",
+      "label": "Token endpoint",
+      "sublabel": "OAuth 2.0 authority",
+      "sources": [
+        { "path": "skills/cli-rust-best-practices/references/platform-and-security.md", "line": 163, "end_line": 164 }
+      ]
+    },
+    {
+      "id": "keystore",
+      "type": "database",
+      "label": "OS keystore",
+      "sublabel": "keyring · Secret Service · DPAPI",
+      "sources": [
+        { "path": "skills/cli-rust-best-practices/references/platform-and-security.md", "line": 13, "end_line": 13 },
+        { "path": "skills/cli-rust-best-practices/references/platform-and-security.md", "line": 174, "end_line": 175 },
+        { "path": "skills/cli-rust-best-practices/references/cli-contract.md", "line": 78, "end_line": 79 }
+      ]
+    },
+    {
+      "id": "console",
+      "type": "external",
+      "label": "stderr",
+      "sublabel": "stdout stays data",
+      "sources": [
+        { "path": "skills/cli-rust-best-practices/references/cli-contract.md", "line": 9, "end_line": 15 }
+      ]
+    }
+  ],
+  "segments": [
+    { "from": 160, "to": 330, "label": "Request the device code" },
+    { "from": 336, "to": 560, "label": "Poll, then store the token" }
+  ],
+  "messages": [
+    { "id": "m1", "from": "user", "to": "cli", "y": 170, "label": "runs in a non-TTY (headless)" },
+    { "id": "m2", "from": "cli", "to": "endpoint", "y": 206, "label": "POST device authorization request", "variant": "emphasis" },
+    { "id": "m3", "from": "endpoint", "to": "cli", "y": 242, "label": "user_code · verification_uri", "variant": "return" },
+    { "id": "m4", "from": "cli", "to": "console", "y": 278, "label": "prints user_code + verification_uri on stderr", "variant": "security" },
+    { "id": "m5", "from": "cli", "to": "endpoint", "y": 350, "label": "poll token endpoint · backoff, interval, slow_down" },
+    { "id": "m6", "from": "endpoint", "to": "cli", "y": 386, "label": "authorization_pending · slow_down → keep polling", "variant": "return" },
+    { "id": "m7", "from": "endpoint", "to": "cli", "y": 422, "label": "access token", "variant": "return" },
+    { "id": "m8", "from": "cli", "to": "keystore", "y": 458, "label": "store token in the OS keystore", "variant": "security" },
+    { "id": "m9", "from": "cli", "to": "console", "y": 494, "label": "expired_token · access_denied → exit code 3", "variant": "return" },
+    { "id": "m10", "from": "cli", "to": "user", "y": 530, "label": "authenticated · or mapped auth error", "variant": "emphasis" }
+  ],
+  "activations": [
+    { "participant": "cli", "from": 164, "to": 540, "type": "backend" },
+    { "participant": "endpoint", "from": 200, "to": 430, "type": "external" },
+    { "participant": "console", "from": 272, "to": 502, "type": "external" },
+    { "participant": "keystore", "from": 452, "to": 468, "type": "database" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "The auth role, adapted",
+      "items": [
+        "this repository is a skills pack with no runtime, so there is no login to draw: the trust boundary it teaches is Appendix E, the OAuth 2.0 device authorization flow for a headless run",
+        "the headless path (SSH, a container, a CI runner) POSTs the device request, shows the user_code on stderr, and polls with backoff until a terminal outcome",
+        "the tokens go to the OS keystore, never to a file and never to argv"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "The credential boundary",
+      "items": [
+        "a secret is never a flag: `--token` is a `secrets-redacted` finding, and `MYAPP_TOKEN` is the CI path, never echoed and never logged",
+        "stdout stays data, so the user_code and the verification_uri are shown on stderr, not on the data stream",
+        "the keystore adapter is one entry in the `platform` trait surface: Secret Service / Keychain / Credential Manager (DPAPI), with a 0600 encrypted-file headless fallback"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "One answer, one exit code",
+      "items": [
+        "exit code 3 means authentication missing, invalid or expired, and it is mapped in one place, not at each call site",
+        "authorization_pending keeps waiting, slow_down increases the interval, and expired_token / access_denied end the flow with the mapped code",
+        "the lint pack enforces the redaction at review time: a secret on argv or in a stream is a finding before it ever runs"
+      ]
+    }
+  ]
+}

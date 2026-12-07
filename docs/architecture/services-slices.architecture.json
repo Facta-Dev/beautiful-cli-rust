@@ -1,0 +1,209 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "beautiful-cli-rust — Layers & Walls",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Facta-Dev/beautiful-cli-rust.git",
+      "provider": "github",
+      "revision": "3f276f5bf56e601dcfd725985e1df209db4debba"
+    },
+    "output": "services-slices.architecture.html"
+  },
+  "components": [
+    {
+      "id": "bin",
+      "type": "frontend",
+      "label": "cli / bin",
+      "sublabel": "clap handlers · mode router · fast path",
+      "pos": [40, 100],
+      "size": [190, 60],
+      "sources": [{ "path": "skills/cli-rust-best-practices/SKILL.md", "line": 157, "end_line": 188 }]
+    },
+    {
+      "id": "core",
+      "type": "backend",
+      "label": "domain + application",
+      "sublabel": "use cases · ports · event stream",
+      "pos": [330, 100],
+      "size": [200, 60],
+      "sources": [{ "path": "README.md", "line": 158, "end_line": 159 }]
+    },
+    {
+      "id": "adapters",
+      "type": "backend",
+      "label": "adapters",
+      "sublabel": "terminal · shell · fs · keystore · config · updater",
+      "pos": [650, 100],
+      "size": [210, 60],
+      "sources": [{ "path": "skills/cli-rust-best-practices/SKILL.md", "line": 220, "end_line": 239 }]
+    },
+    {
+      "id": "platform",
+      "type": "security",
+      "label": "platform/",
+      "sublabel": "cfg(target_os) · unsafe · SAFETY",
+      "pos": [980, 100],
+      "size": [190, 60],
+      "sources": [{ "path": "skills/cli-rust-best-practices/SKILL.md", "line": 240, "end_line": 261 }]
+    },
+    {
+      "id": "tui",
+      "type": "frontend",
+      "label": "tui",
+      "sublabel": "ratatui · keybindings · TerminalGuard",
+      "pos": [40, 280],
+      "size": [190, 60],
+      "sources": [{ "path": "skills/cli-rust-best-practices/SKILL.md", "line": 189, "end_line": 201 }]
+    },
+    {
+      "id": "contracts",
+      "type": "backend",
+      "label": "contracts/",
+      "sublabel": "exit codes · error taxonomy · envelopes",
+      "pos": [330, 280],
+      "size": [200, 60],
+      "sources": [{ "path": "skills/cli-rust-best-practices/SKILL.md", "line": 80, "end_line": 119 }]
+    },
+    {
+      "id": "lints",
+      "type": "security",
+      "label": "lints/",
+      "sublabel": "engine.py · 11 rules · fixtures",
+      "pos": [650, 400],
+      "size": [190, 60],
+      "sources": [{ "path": "lints/engine.py", "line": 56, "end_line": 112 }]
+    },
+    {
+      "id": "tests",
+      "type": "backend",
+      "label": "tests/",
+      "sublabel": "unit · contract · PTY e2e · fuzz",
+      "pos": [330, 400],
+      "size": [200, 60],
+      "sources": [{ "path": "skills/cli-rust-best-practices/SKILL.md", "line": 283, "end_line": 296 }]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "The core — no terminal above this line",
+      "wraps": ["core", "contracts"]
+    },
+    {
+      "kind": "region",
+      "label": "Frontends — clients of the same core",
+      "wraps": ["bin", "tui"]
+    },
+    {
+      "kind": "region",
+      "label": "Outbound adapters → platform",
+      "wraps": ["adapters", "platform"]
+    },
+    {
+      "kind": "region",
+      "label": "Enforcement — the rules and their proof",
+      "wraps": ["lints", "tests"]
+    }
+  ],
+  "connections": [
+    {
+      "id": "s1",
+      "from": "bin",
+      "to": "core",
+      "label": "parse → use case",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "s2",
+      "from": "tui",
+      "to": "core",
+      "label": "public API",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "s3",
+      "from": "core",
+      "to": "contracts",
+      "label": "exit codes · envelopes",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "s4",
+      "from": "core",
+      "to": "adapters",
+      "label": "ports",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "s5",
+      "from": "adapters",
+      "to": "platform",
+      "label": "OS branch",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "s6",
+      "from": "lints",
+      "to": "adapters",
+      "label": "guards",
+      "variant": "security",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "s7",
+      "from": "tests",
+      "to": "contracts",
+      "label": "golden files",
+      "fromSide": "top",
+      "toSide": "bottom"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "One headless core, many frontends",
+      "items": [
+        "the command frontend, the TUI, print mode, resource subcommands and the RPC server are all clients of the same core — they parse, call a use case, then map the result to output and an exit code",
+        "the core owns use cases, port traits and the event stream and knows nothing about terminals; it may not import ratatui, crossterm, std::process, std::fs or tokio I/O",
+        "contracts/ holds the exit-code table, the error taxonomy and the JSON envelopes, versioned with serde + schemars and golden-tested"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "The outbound adapters",
+      "items": [
+        "terminal, shell, filesystem, keystore, config and updater are adapters: they implement the core's ports and own the platform APIs, never the UI widgets",
+        "platform/ is the single escape hatch — the only place allowed to branch on the OS (cfg(target_os)) or hold an unsafe block, and every unsafe carries a // SAFETY: invariant",
+        "a command never imports the TUI: a command runs headless, and the TUI is a separate frontend"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "The walls, and their proof",
+      "items": [
+        "the walls are the unbreakable rules: stdout is data, the core never touches a terminal, exit codes and output schemas are contracts, and terminal state is restored on every exit path including a panic",
+        "lints/engine.py turns those rules into red-on-save output — 11 text heuristics over Rust source, each with a failing and a passing fixture, and it guards the adapters and the platform boundary",
+        "the fix for a wall violation is to re-cut the layout, never to weaken, rename or delete a rule or silence it with a described disable"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "What ships here",
+      "items": [
+        "this repository ships the contract, not an application: the layer layout above is the layout the skills teach and the lint pack guards",
+        "the testing pyramid: unit for parsing and exit-code mapping, wiremock for integration, golden files for output contracts, portable-pty for PTY e2e, cargo-fuzz for the sanitizer",
+        "when the skill and the lints disagree, the lints win and the skill text is fixed — the machine gate is the truth"
+      ]
+    }
+  ]
+}

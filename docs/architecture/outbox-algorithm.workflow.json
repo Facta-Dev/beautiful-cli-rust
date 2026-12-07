@@ -1,0 +1,138 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "beautiful-cli-rust — Synchronization: Atomic State & the Event Stream",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Facta-Dev/beautiful-cli-rust.git",
+      "provider": "github",
+      "revision": "3f276f5bf56e601dcfd725985e1df209db4debba"
+    },
+    "output": "outbox-algorithm.workflow.html"
+  },
+  "lanes": [
+    { "id": "cli", "label": "Command" },
+    { "id": "core", "label": "Headless core" },
+    { "id": "ports", "label": "State & output ports" },
+    { "id": "os", "label": "OS state" }
+  ],
+  "phases": [
+    { "id": "produce", "label": "Produce the result", "fromCol": 0, "toCol": 1 },
+    { "id": "sync", "label": "Stage and commit", "fromCol": 2, "toCol": 3, "variant": "emphasis" },
+    { "id": "settle", "label": "Flush or roll back", "fromCol": 4, "toCol": 5 }
+  ],
+  "mainPath": ["mutate", "event", "stage", "rename", "flush", "commit"],
+  "nodes": [
+    {
+      "id": "mutate",
+      "lane": "cli",
+      "col": 0,
+      "type": "backend",
+      "label": "Command writes state",
+      "sublabel": "a use case returns a result",
+      "sources": [{ "path": "skills/cli-rust-best-practices/SKILL.md", "line": 262, "end_line": 272 }]
+    },
+    {
+      "id": "event",
+      "lane": "core",
+      "col": 1,
+      "type": "messagebus",
+      "label": "Event stream",
+      "sublabel": "in-process domain event",
+      "sources": [{ "path": "skills/cli-rust-best-practices/SKILL.md", "line": 157, "end_line": 188 }]
+    },
+    {
+      "id": "stage",
+      "lane": "ports",
+      "col": 2,
+      "type": "backend",
+      "label": "Stage to temp file",
+      "sublabel": "same directory · locked (fs4)",
+      "sources": [{ "path": "skills/cli-rust-best-practices/SKILL.md", "line": 220, "end_line": 239 }]
+    },
+    {
+      "id": "rename",
+      "lane": "ports",
+      "col": 3,
+      "type": "backend",
+      "label": "Atomic rename",
+      "sublabel": "temp → final · the commit point",
+      "sources": [{ "path": "skills/cli-rust-best-practices/SKILL.md", "line": 220, "end_line": 239 }]
+    },
+    {
+      "id": "flush",
+      "lane": "ports",
+      "col": 4,
+      "type": "messagebus",
+      "label": "Flush events",
+      "sublabel": "stream-json · one per line",
+      "sources": [{ "path": "skills/cli-rust-best-practices/SKILL.md", "line": 120, "end_line": 137 }]
+    },
+    {
+      "id": "commit",
+      "lane": "os",
+      "col": 5,
+      "type": "database",
+      "label": "Committed state",
+      "sublabel": "visible to the next run",
+      "sources": [{ "path": "skills/cli-rust-best-practices/SKILL.md", "line": 262, "end_line": 272 }]
+    },
+    {
+      "id": "rollback",
+      "lane": "ports",
+      "col": 5,
+      "type": "backend",
+      "label": "Discard temp",
+      "sublabel": "failure · never half-written",
+      "sources": [{ "path": "skills/cli-rust-best-practices/SKILL.md", "line": 189, "end_line": 201 }]
+    }
+  ],
+  "edges": [
+    { "id": "o1", "from": "mutate", "to": "event", "label": "domain event" },
+    { "id": "o2", "from": "event", "to": "stage", "label": "serialize" },
+    { "id": "o3", "from": "stage", "to": "rename", "label": "atomic commit", "variant": "emphasis" },
+    { "id": "o4", "from": "rename", "to": "flush", "label": "committed event" },
+    { "id": "o5", "from": "flush", "to": "commit", "label": "visible to the next run" },
+    { "id": "o6", "from": "stage", "to": "rollback", "label": "write fails", "variant": "dashed", "role": "error" },
+    { "id": "o7", "from": "rollback", "to": "event", "label": "state unchanged", "variant": "dashed", "role": "return" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "There is no durable outbox",
+      "items": [
+        "the outbox role is adapted here: a CLI has no durable queue, so nothing is enqueued for a separate process and no message survives between runs",
+        "the closest synchronization path is the atomic state write plus the in-process event stream — a write is staged, committed atomically, then delivered one event at a time",
+        "durability belongs to the OS state files and the server; the command is a writer with a spool (the temp file), not a message broker"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "The atomic write is the commit",
+      "items": [
+        "state is written to a temp file in the destination directory and renamed into place, so a crash never leaves a half-written file",
+        "state files live under OS-standard dirs (directories), written atomically and locked with fs4 so multiple instances are safe",
+        "stream-json is newline-delimited, one versioned event per line, flushed per event — additive changes stay within v; a breaking change bumps it"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Terminal state restore is the rollback",
+      "items": [
+        "the TerminalGuard restores raw mode, the alternate screen, the cursor, mouse tracking, bracketed paste and the kitty flags on normal, SIGINT/SIGTERM/SIGHUP, a panic hook and Drop",
+        "restore is registered before the mode is entered, so an early return cannot skip it — the transaction's finally",
+        "in a non-TTY the guard is a no-op and never emits escape sequences"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Synchronization is in-process",
+      "items": [
+        "the event stream is an in-process mechanism over the core's ports, not a cross-process queue — the reader is the same process that produced the event",
+        "a command that runs headless, in print mode or as a TUI is a client of the same core, so the event stream does not change shape per frontend",
+        "when two processes must agree, the agreement is through the locked atomic state files, not through an in-memory stream"
+      ]
+    }
+  ]
+}

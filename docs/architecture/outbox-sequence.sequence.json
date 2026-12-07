@@ -1,0 +1,134 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "beautiful-cli-rust — Stream delivery sequence (the output path, adapted)",
+    "subtitle": "There is no transactional outbox in a CLI; the durable delivery contract is the stdout/stderr split plus the exit code.",
+    "quality_profile": "showcase",
+    "output": "outbox-sequence.sequence.html",
+    "repository": {
+      "url": "https://github.com/Facta-Dev/beautiful-cli-rust.git",
+      "revision": "3f276f5bf56e601dcfd725985e1df209db4debba",
+      "link_mode": "web"
+    },
+    "legend": {
+      "mode": "all",
+      "entries": {
+        "emphasis": { "label": "data path" },
+        "security": { "label": "sanitized" },
+        "dashed": { "label": "diagnostic / side path" }
+      }
+    }
+  },
+  "participants": [
+    {
+      "id": "core",
+      "type": "backend",
+      "label": "Core",
+      "sublabel": "use case · typed result",
+      "sources": [
+        { "path": "skills/cli-rust-best-practices/references/cli-contract.md", "line": 33, "end_line": 57 }
+      ]
+    },
+    {
+      "id": "port",
+      "type": "backend",
+      "label": "Output port",
+      "sublabel": "stream router · TTY gate",
+      "sources": [
+        { "path": "skills/cli-rust-best-practices/references/cli-contract.md", "line": 9, "end_line": 15 },
+        { "path": "skills/cli-rust-best-practices/references/cli-contract.md", "line": 17, "end_line": 23 }
+      ]
+    },
+    {
+      "id": "sanitize",
+      "type": "backend",
+      "label": "Terminal sanitizer",
+      "sublabel": "sanitize_terminal_text",
+      "sources": [
+        { "path": "skills/cli-rust-best-practices/references/platform-and-security.md", "line": 83, "end_line": 161 }
+      ]
+    },
+    {
+      "id": "stdout",
+      "type": "external",
+      "label": "stdout",
+      "sublabel": "data only · JSON if --json",
+      "sources": [
+        { "path": "skills/cli-rust-best-practices/references/cli-contract.md", "line": 9, "end_line": 15 }
+      ]
+    },
+    {
+      "id": "stderr",
+      "type": "external",
+      "label": "stderr",
+      "sublabel": "diagnostics · progress",
+      "sources": [
+        { "path": "lints/engine.py", "line": 263, "end_line": 293 }
+      ]
+    },
+    {
+      "id": "exit",
+      "type": "backend",
+      "label": "Exit code",
+      "sublabel": "mapped in one place",
+      "sources": [
+        { "path": "skills/cli-rust-best-practices/references/cli-contract.md", "line": 33, "end_line": 50 },
+        { "path": "lints/engine.py", "line": 117, "end_line": 117 }
+      ]
+    }
+  ],
+  "segments": [
+    { "from": 160, "to": 366, "label": "Stream routing" },
+    { "from": 380, "to": 560, "label": "Sanitize · exit code" }
+  ],
+  "messages": [
+    { "id": "o1", "from": "core", "to": "port", "y": 170, "label": "result (data) | error (diagnostic)", "variant": "emphasis" },
+    { "id": "o2", "from": "port", "to": "sanitize", "y": 206, "label": "every untrusted string before render" },
+    { "id": "o3", "from": "sanitize", "to": "port", "y": 242, "label": "clean text · escapes stripped", "variant": "return" },
+    { "id": "o4", "from": "port", "to": "stdout", "y": 278, "label": "data → stdout (JSON if --json)" },
+    { "id": "o5", "from": "port", "to": "stderr", "y": 314, "label": "warnings · progress → stderr", "variant": "dashed" },
+    { "id": "o6", "from": "port", "to": "stdout", "y": 350, "label": "no prompt, no ANSI when !is_terminal()", "variant": "dashed" },
+    { "id": "o7", "from": "core", "to": "exit", "y": 396, "label": "typed error → ExitCode::from(code)" },
+    { "id": "o8", "from": "exit", "to": "core", "y": 432, "label": "documented code (0-11, 130, 143)", "variant": "return" },
+    { "id": "o9", "from": "core", "to": "port", "y": 468, "label": "success → exit 0", "variant": "return" },
+    { "id": "o10", "from": "port", "to": "stdout", "y": 504, "label": "final payload, one envelope", "variant": "emphasis" }
+  ],
+  "activations": [
+    { "participant": "core", "from": 164, "to": 512, "type": "backend" },
+    { "participant": "port", "from": 164, "to": 512, "type": "backend" },
+    { "participant": "sanitize", "from": 200, "to": 250, "type": "backend" },
+    { "participant": "stdout", "from": 272, "to": 512, "type": "external" },
+    { "participant": "stderr", "from": 308, "to": 322, "type": "external" },
+    { "participant": "exit", "from": 390, "to": 440, "type": "backend" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "The outbox role, adapted",
+      "items": [
+        "there is no outbox in a command-line tool: a CLI cannot durably enqueue work for later delivery, so nothing is spooled",
+        "the durable delivery contract is instead the two-stream split — stdout carries data, stderr carries diagnostics — plus one documented exit code",
+        "the streams are the only output channels; the lint pack enforces the split so a progress bar never corrupts a downstream pipe"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "The output port owns the routing",
+      "items": [
+        "the port applies the TTY gate: piped stdout carries the clean result only, and no prompt is issued when stdin is not a terminal",
+        "untrusted text passes through sanitize_terminal_text before it is rendered, so a filename or a server string cannot inject an escape sequence",
+        "progress and spinners go to stderr only when stderr is a terminal; NO_COLOR, FORCE_COLOR and --color are honored"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Failure is a typed value, not a crash",
+      "items": [
+        "errors travel as typed values and map to a code in one place: 2 usage, 3 auth, 5 not found, 7 validation, 9 network, 10 server",
+        "std::process::exit(literal) in the middle of a function is a finding — the exit-code table is versioned and every code has a test",
+        "130 means SIGINT and 143 means SIGTERM, so a script can tell a cancellation from a crash"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,149 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "beautiful-cli-rust — Dataflow: source files through the policy engine",
+    "subtitle": "There is no database in this skills pack; the engine's only persistence is the fixture matrix it reads and the findings it emits.",
+    "quality_profile": "showcase",
+    "output": "database-dataflow.dataflow.html",
+    "repository": {
+      "url": "https://github.com/Facta-Dev/beautiful-cli-rust.git",
+      "revision": "3f276f5bf56e601dcfd725985e1df209db4debba",
+      "link_mode": "web"
+    },
+    "legend": {
+      "mode": "all",
+      "entries": {
+        "emphasis": { "label": "source bytes" },
+        "dashed": { "label": "fixture / ground truth" }
+      }
+    }
+  },
+  "stages": [
+    { "label": "Sources" },
+    { "label": "Engine" },
+    { "label": "Rules" },
+    { "label": "Output" }
+  ],
+  "nodes": [
+    {
+      "id": "sources",
+      "type": "external",
+      "label": "Rust sources",
+      "sublabel": "crates/ · example blocks",
+      "stage": 0,
+      "row": 1,
+      "sources": [
+        { "path": "scripts/check-examples.py", "line": 31, "end_line": 37 },
+        { "path": "lints/engine.py", "line": 598, "end_line": 624 }
+      ]
+    },
+    {
+      "id": "fixtures",
+      "type": "database",
+      "label": "Fixture matrix",
+      "sublabel": "failing + passing per rule",
+      "stage": 0,
+      "row": 0,
+      "sources": [
+        { "path": "lints/README.md", "line": 7, "end_line": 13 },
+        { "path": "lints/engine.py", "line": 552, "end_line": 591 }
+      ]
+    },
+    {
+      "id": "engine",
+      "type": "backend",
+      "label": "engine.py scanner",
+      "sublabel": "stdlib-only · Python 3.9+",
+      "stage": 1,
+      "row": 1,
+      "sources": [
+        { "path": "lints/engine.py", "line": 513, "end_line": 519 }
+      ]
+    },
+    {
+      "id": "strip",
+      "type": "backend",
+      "label": "Comment stripper",
+      "sublabel": "_strip_comments",
+      "stage": 1,
+      "row": 2,
+      "sources": [
+        { "path": "lints/engine.py", "line": 166, "end_line": 237 }
+      ]
+    },
+    {
+      "id": "rules",
+      "type": "backend",
+      "label": "11 rule scanners",
+      "sublabel": "RULE_SCANNERS",
+      "stage": 2,
+      "row": 1,
+      "sources": [
+        { "path": "lints/engine.py", "line": 56, "end_line": 112 },
+        { "path": "lints/engine.py", "line": 498, "end_line": 510 }
+      ]
+    },
+    {
+      "id": "findings",
+      "type": "database",
+      "label": "Findings",
+      "sublabel": "rule · message · path · line",
+      "stage": 3,
+      "row": 0,
+      "sources": [
+        { "path": "lints/engine.py", "line": 39, "end_line": 44 },
+        { "path": "lints/engine.py", "line": 594, "end_line": 595 }
+      ]
+    },
+    {
+      "id": "report",
+      "type": "external",
+      "label": "stdout / stderr",
+      "sublabel": "check-lints.sh · exit 1",
+      "stage": 3,
+      "row": 1,
+      "sources": [
+        { "path": "scripts/check-lints.sh", "line": 1, "end_line": 16 },
+        { "path": "lints/engine.py", "line": 621, "end_line": 624 }
+      ]
+    }
+  ],
+  "flows": [
+    { "id": "df1", "from": "sources", "to": "engine", "label": "Rust source bytes", "variant": "emphasis" },
+    { "id": "df2", "from": "fixtures", "to": "engine", "label": "failing/passing pairs", "variant": "dashed" },
+    { "id": "df3", "from": "engine", "to": "strip", "label": "_strip_comments(text)" },
+    { "id": "df4", "from": "strip", "to": "rules", "label": "cleaned code" },
+    { "id": "df5", "from": "rules", "to": "findings", "label": "Finding per hit" },
+    { "id": "df6", "from": "findings", "to": "report", "label": "formatted finding · exit 1", "variant": "emphasis" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "The 'database' role, adapted",
+      "items": [
+        "there is no database and no durable store: the engine is a pure function from source bytes to findings, and a run leaves nothing behind",
+        "the only persistent data in the repository is the fixture matrix under lints/fixtures/<rule>/{failing,passing}, one deliberate violation and one clean control per rule",
+        "the matrix is the ground truth: check-lints.sh fails if a rule stays quiet on its failing fixture or fires on its passing one"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "What flows through the engine",
+      "items": [
+        "a file or an example block enters scan_text; comments are stripped first so a doc comment that quotes a forbidden pattern is not a finding",
+        "each of the 11 rules is a text heuristic mapped 1:1 to a PLAYBOOK_CLI_RUST.md section, from the exit-code table to path containment",
+        "the same scanner backs check-examples.py, so a documented Rust block that violates a rule is caught at review time"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "The heuristics are honest about their limits",
+      "items": [
+        "the engine is a text scanner, not a type checker: it fires on the pattern the playbook forbids and stays quiet on the pattern it prescribes",
+        "it does not prove a sanitizer is complete, a TTY check guards the right branch, or an unsafe block is sound — the limits are documented in lints/README.md",
+        "a finding carries the rule id, the message, the path and the line, so the report reads like a review, not a stack trace"
+      ]
+    }
+  ]
+}

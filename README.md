@@ -276,17 +276,32 @@ Beautiful CLI Rust is part of the Beautiful series for the facta playbooks:
 
 ## Architecture diagrams
 
-Architecture diagrams are generated with [Archify](https://github.com/tt-a1i/archify)
-into `docs/architecture/` as standalone HTML plus the typed JSON source - never
-hand-drawn:
+The repository ships eight Archify diagrams under `docs/architecture/`, generated with
+[Archify](https://github.com/tt-a1i/archify) from the typed JSON source - never hand-drawn.
+Regenerate the set after a structural change; cite file:line evidence; nothing under
+`docs/` is imported by the build.
 
-```bash
-npx -y skills add tt-a1i/archify --skill archify --agent claude-code --global --copy --yes
-```
+<p align="center"><img src="docs/architecture/c4-containers.svg" alt="C4 container diagram of beautiful-cli-rust: the agent runtime loads three agent skills over the facta playbook contract, enforced by a stdlib Python lint pack and CI gates, which shape the Rust CLI they teach - a clap command frontend and a ratatui TUI over one headless core, with adapters and the platform/ boundary as the only OS branch." width="92%"></p>
 
-The set covers C4 containers, slices, auth and outbox sequences/workflows,
-data flow and runtime lifecycle. Regenerate it after a structural change; cite file:line
-evidence; nothing under `docs/` is imported by the build.
+| Diagram | What it shows | SVG |
+|---|---|---|
+| [c4-containers](docs/architecture/c4-containers.html) | The delivery mechanism (skills, lint pack, CI gates) and the Rust CLI it teaches: command frontend, TUI, headless core, adapters, `platform/` | [svg](docs/architecture/c4-containers.svg) |
+| [services-slices](docs/architecture/services-slices.architecture.html) | The module topology and the walls that keep the terminal out of the core and the OS branch out of business rules | [svg](docs/architecture/services-slices.architecture.svg) |
+| [auth-algorithm](docs/architecture/auth-algorithm.workflow.html) | The credential algorithm: establish the credential, attach and call, and let the server decide | [svg](docs/architecture/auth-algorithm.workflow.svg) |
+| [outbox-algorithm](docs/architecture/outbox-algorithm.workflow.html) | The synchronization path: produce, stage and commit with an atomic temp file plus rename, then flush or roll back | [svg](docs/architecture/outbox-algorithm.workflow.svg) |
+| [auth-sequence](docs/architecture/auth-sequence.sequence.html) | The device-flow request end to end, with the token in the OS keystore and no secret on argv | [svg](docs/architecture/auth-sequence.sequence.svg) |
+| [outbox-sequence](docs/architecture/outbox-sequence.sequence.html) | The output path in time: stdout is data, stderr is diagnostics, the exit code closes the delivery | [svg](docs/architecture/outbox-sequence.sequence.svg) |
+| [database-dataflow](docs/architecture/database-dataflow.dataflow.html) | Source files through the stdlib policy engine, from the fixture matrix to one formatted finding per hit | [svg](docs/architecture/database-dataflow.dataflow.svg) |
+| [runtime-lifecycle](docs/architecture/runtime-lifecycle.lifecycle.html) | The terminal states of the TerminalGuard: TTY detect, setup, the render loop, restore, and exit on panic and signal | [svg](docs/architecture/runtime-lifecycle.lifecycle.svg) |
+
+The diagrams are conceptual and source-backed: every component, boundary and edge traces to
+this README, to
+[`skills/cli-rust-best-practices/SKILL.md`](skills/cli-rust-best-practices/SKILL.md)
+and to [`lints/engine.py`](lints/engine.py), pinned at revision `3f276f5b`. Two roles are
+adapted for a skills pack with no runtime: there is no auth server and no transactional
+outbox here, so **auth** is the credential and trust boundary the pack teaches and
+**outbox** is the atomic temp+rename commit of state files plus the in-process event
+stream; both adaptations are stated in each diagram's legend.
 
 ## License
 

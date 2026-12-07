@@ -1,0 +1,265 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "beautiful-cli-rust — Container Architecture",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Facta-Dev/beautiful-cli-rust.git",
+      "provider": "github",
+      "revision": "3f276f5bf56e601dcfd725985e1df209db4debba"
+    },
+    "views": [
+      {
+        "id": "all",
+        "label": "All",
+        "focus": ["agent-runtime", "playbook", "skills", "lints", "ci", "cli", "core", "tui", "adapters", "platform"],
+        "note": "The delivery mechanism (skills, drop-in lints, CI gates) on the left; the Rust CLI it teaches on the right."
+      },
+      {
+        "id": "runtime",
+        "label": "Runtime",
+        "focus": ["cli", "core", "tui", "adapters", "platform"],
+        "note": "Command frontend and TUI are clients of one headless core; every OS difference enters through an adapter and its platform/ branch."
+      },
+      {
+        "id": "walls",
+        "label": "Walls",
+        "focus": ["core", "adapters", "platform", "lints", "ci"],
+        "note": "The core never touches a terminal; the platform/ boundary is the only OS branch; check-lints.sh proves every rule fires."
+      },
+      {
+        "id": "delivery",
+        "label": "Delivery",
+        "focus": ["agent-runtime", "playbook", "skills", "lints", "ci"],
+        "note": "Three skills load into the agent; the lint pack and the CI jobs make the contract checkable."
+      }
+    ],
+    "output": "c4-containers.html"
+  },
+  "components": [
+    {
+      "id": "agent-runtime",
+      "type": "external",
+      "label": "Agent runtime",
+      "sublabel": "Claude Code · Codex · Copilot · Cursor · Gemini",
+      "pos": [30, 80],
+      "size": [210, 60],
+      "sources": [{ "path": "README.md", "line": 24, "end_line": 25 }]
+    },
+    {
+      "id": "playbook",
+      "type": "external",
+      "label": "facta playbook",
+      "sublabel": "PLAYBOOK_CLI_RUST.md · source of truth",
+      "pos": [30, 200],
+      "size": [210, 60],
+      "sources": [{ "path": "README.md", "line": 243, "end_line": 244 }]
+    },
+    {
+      "id": "skills",
+      "type": "backend",
+      "label": "Agent Skills",
+      "sublabel": "best-practices · review · port",
+      "pos": [30, 320],
+      "size": [200, 60],
+      "sources": [{ "path": "README.md", "line": 7, "end_line": 20 }]
+    },
+    {
+      "id": "lints",
+      "type": "backend",
+      "label": "Lint pack",
+      "sublabel": "stdlib-Python · 11 rules",
+      "pos": [30, 440],
+      "size": [190, 60],
+      "sources": [{ "path": "lints/engine.py", "line": 56, "end_line": 112 }]
+    },
+    {
+      "id": "ci",
+      "type": "cloud",
+      "label": "CI gates",
+      "sublabel": "check-skill · check-lints · check-examples · tests",
+      "pos": [30, 560],
+      "size": [210, 60],
+      "sources": [{ "path": "README.md", "line": 232, "end_line": 238 }]
+    },
+    {
+      "id": "cli",
+      "type": "frontend",
+      "label": "Command frontend",
+      "sublabel": "clap · mode router · fast path",
+      "pos": [560, 180],
+      "size": [180, 60],
+      "sources": [{ "path": "skills/cli-rust-best-practices/SKILL.md", "line": 157, "end_line": 188 }]
+    },
+    {
+      "id": "tui",
+      "type": "frontend",
+      "label": "TUI",
+      "sublabel": "ratatui · terminal lifecycle",
+      "pos": [330, 360],
+      "size": [170, 60],
+      "sources": [{ "path": "skills/cli-rust-best-practices/SKILL.md", "line": 189, "end_line": 201 }]
+    },
+    {
+      "id": "core",
+      "type": "backend",
+      "label": "Headless core",
+      "sublabel": "domain + application · ports · event stream",
+      "pos": [560, 540],
+      "size": [190, 60],
+      "sources": [{ "path": "README.md", "line": 153, "end_line": 161 }]
+    },
+    {
+      "id": "adapters",
+      "type": "backend",
+      "label": "Adapters",
+      "sublabel": "terminal · shell · fs · keystore · config",
+      "pos": [840, 360],
+      "size": [190, 60],
+      "sources": [{ "path": "skills/cli-rust-best-practices/SKILL.md", "line": 220, "end_line": 239 }]
+    },
+    {
+      "id": "platform",
+      "type": "security",
+      "label": "platform/",
+      "sublabel": "the only OS branch · unsafe",
+      "pos": [840, 540],
+      "size": [180, 60],
+      "sources": [{ "path": "skills/cli-rust-best-practices/SKILL.md", "line": 240, "end_line": 261 }]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Delivery — skills, lints, CI gates",
+      "wraps": ["skills", "lints", "ci"]
+    },
+    {
+      "kind": "region",
+      "label": "The consuming Rust CLI",
+      "wraps": ["cli", "core", "tui", "adapters", "platform"]
+    },
+    {
+      "kind": "region",
+      "label": "External systems",
+      "wraps": ["agent-runtime", "playbook"]
+    }
+  ],
+  "connections": [
+    {
+      "id": "k1",
+      "from": "agent-runtime",
+      "to": "skills",
+      "label": "loads",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "k2",
+      "from": "playbook",
+      "to": "skills",
+      "label": "defines the contract",
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "k3",
+      "from": "skills",
+      "to": "lints",
+      "label": "same rules",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "k4",
+      "from": "lints",
+      "to": "ci",
+      "label": "must fire",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "k5",
+      "from": "skills",
+      "to": "cli",
+      "label": "agent writes the app",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "k6",
+      "from": "cli",
+      "to": "core",
+      "label": "parse → use case",
+      "variant": "emphasis",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "k7",
+      "from": "tui",
+      "to": "core",
+      "label": "public API",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "k8",
+      "from": "core",
+      "to": "adapters",
+      "label": "ports",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "k9",
+      "from": "adapters",
+      "to": "platform",
+      "label": "OS branch",
+      "fromSide": "bottom",
+      "toSide": "top"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "The layer contract",
+      "items": [
+        "domain → application → command frontend / TUI: use cases, ports and the event stream know nothing about terminals, and the core never touches std::process, std::fs, ratatui or crossterm",
+        "stdout is data and stderr is diagnostics; exit codes and output schemas are versioned contracts, not literals scattered through a function",
+        "the five unbreakable rules are non-waivable: streams, no terminal in the core, no TUI in a command, versioned exit codes, and terminal state restored on every exit path"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "The delivery mechanism",
+      "items": [
+        "three skills ship: cli-rust-best-practices loads on every Rust CLI edit, cli-rust-review writes a prioritized report with file:line evidence, cli-rust-port ports a script or legacy CLI with the tests first",
+        "lints/engine.py is a stdlib-only Python scanner over Rust sources; each rule restates one PLAYBOOK_CLI_RUST.md section and has a failing and a passing fixture",
+        "scripts/check-lints.sh fails if a rule stays quiet on its failing fixture or fires on its passing one; CI runs it as one of four gates"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Secrets, trust and the platform boundary",
+      "items": [
+        "no secret on argv, in a stream or in a log — tokens live in the OS keystore (keyring), and an env var is a CI path, not the default",
+        "unsafe code is confined to platform/ with a // SAFETY: invariant, and OS branching lives only in platform/ adapters, never in a core module",
+        "authorization is server-side: the CLI never grants permissions on its own — exit code 3 is auth missing and 4 is permission denied, mapped in one place"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "What this repo is not",
+      "items": [
+        "there is no runtime here: the skills are instructions and reference text only — no network calls, no data collected (PRIVACY.md)",
+        "there is no backend, no database and no queue in this repository; the Backend API is an external system the taught contract talks to",
+        "the package is a plugin: plugin.json carries the com.openai interface block, and scripts/package-openai-plugin.py ships it to Codex and ChatGPT"
+      ]
+    }
+  ]
+}

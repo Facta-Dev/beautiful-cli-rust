@@ -1,0 +1,132 @@
+{
+  "schema_version": 3,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "beautiful-cli-rust — Terminal lifecycle (the TerminalGuard)",
+    "subtitle": "A terminal has no long-running runtime of its own; the lifecycle this pack teaches is the borrow-and-return contract of a TUI.",
+    "quality_profile": "showcase",
+    "output": "runtime-lifecycle.lifecycle.html",
+    "repository": {
+      "url": "https://github.com/Facta-Dev/beautiful-cli-rust.git",
+      "revision": "3f276f5bf56e601dcfd725985e1df209db4debba",
+      "link_mode": "web"
+    }
+  },
+  "mainPath": ["detect", "setup", "run", "restore", "exit"],
+  "states": [
+    {
+      "id": "detect",
+      "type": "start",
+      "label": "Detect TTY",
+      "sublabel": "is_terminal()",
+      "step": "01",
+      "tag": "entry",
+      "sources": [
+        { "path": "skills/cli-rust-best-practices/references/cli-contract.md", "line": 25, "end_line": 31 },
+        { "path": "skills/cli-rust-best-practices/references/tui-and-terminal.md", "line": 38, "end_line": 40 }
+      ]
+    },
+    {
+      "id": "setup",
+      "type": "active",
+      "label": "Set up terminal",
+      "sublabel": "negotiate · raw mode",
+      "step": "02",
+      "sources": [
+        { "path": "skills/cli-rust-best-practices/references/tui-and-terminal.md", "line": 38, "end_line": 60 },
+        { "path": "skills/cli-rust-best-practices/references/tui-and-terminal.md", "line": 62, "end_line": 97 }
+      ]
+    },
+    {
+      "id": "run",
+      "type": "active",
+      "label": "Render loop",
+      "sublabel": "ratatui · diffed",
+      "step": "03",
+      "sources": [
+        { "path": "skills/cli-rust-best-practices/references/tui-and-terminal.md", "line": 25, "end_line": 36 }
+      ]
+    },
+    {
+      "id": "restore",
+      "type": "active",
+      "label": "Restore",
+      "sublabel": "guard Drop",
+      "step": "04",
+      "sources": [
+        { "path": "skills/cli-rust-best-practices/references/tui-and-terminal.md", "line": 62, "end_line": 113 }
+      ]
+    },
+    {
+      "id": "exit",
+      "type": "success",
+      "label": "Exit",
+      "sublabel": "mapped code",
+      "step": "05",
+      "tag": "done",
+      "sources": [
+        { "path": "skills/cli-rust-best-practices/references/cli-contract.md", "line": 33, "end_line": 50 }
+      ]
+    },
+    {
+      "id": "panic",
+      "type": "failure",
+      "label": "Panic",
+      "sublabel": "hook restores",
+      "tag": "terminal",
+      "sources": [
+        { "path": "skills/cli-rust-best-practices/references/tui-and-terminal.md", "line": 84, "end_line": 84 }
+      ]
+    },
+    {
+      "id": "signal",
+      "type": "failure",
+      "label": "Signal",
+      "sublabel": "130 · 143",
+      "tag": "terminal",
+      "sources": [
+        { "path": "skills/cli-rust-best-practices/references/tui-and-terminal.md", "line": 85, "end_line": 85 },
+        { "path": "skills/cli-rust-best-practices/references/cli-contract.md", "line": 49, "end_line": 50 }
+      ]
+    }
+  ],
+  "transitions": [
+    { "id": "t1", "from": "detect", "to": "setup" },
+    { "id": "t2", "from": "setup", "to": "run" },
+    { "id": "t3", "from": "run", "to": "restore", "label": "return · Drop" },
+    { "id": "t4", "from": "restore", "to": "exit", "label": "mapped code" },
+    { "id": "t5", "from": "run", "to": "panic", "label": "panic!" },
+    { "id": "t6", "from": "run", "to": "signal", "label": "SIGINT · SIGTERM" },
+    { "id": "t7", "from": "panic", "to": "restore", "label": "hook restores · re-panic" },
+    { "id": "t8", "from": "signal", "to": "restore", "label": "handler · 130/143" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "The runtime role, adapted",
+      "items": [
+        "this pack ships no binary, so there is no process to instrument: the lifecycle it teaches is the borrow-and-return contract of a terminal-attached TUI",
+        "the terminal is handed back exactly as it was found — raw mode, the alternate screen, cursor, mouse capture, bracketed paste and the window title are all restored",
+        "the TUI is one frontend of the headless core, and the TUI session is only started when stdin and stdout are terminals"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "The guard restores on every path",
+      "items": [
+        "a TerminalGuard owns every terminal state change, and Drop on the guard restores it, so a normal return and a ? early return cannot skip the restore",
+        "the cleanup is registered before raw mode is enabled — a panic between the two would otherwise leave a broken terminal",
+        "std::process::exit() is never called from inside the renderer: unwind, let the guard restore, then exit with the mapped code"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Failures that leave the terminal clean",
+      "items": [
+        "a panic runs the panic hook that restores the terminal and then re-panics; the stack trace is opt-in with --debug",
+        "SIGINT / SIGTERM / SIGHUP run a signal handler that restores the terminal and exits 130 / 143, and a Windows console control handler covers Ctrl+C and console close",
+        "in a non-TTY the guard is a no-op and emits no escape sequences, so the headless path never corrupts a pipe"
+      ]
+    }
+  ]
+}

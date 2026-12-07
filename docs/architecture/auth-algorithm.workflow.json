@@ -1,0 +1,142 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "beautiful-cli-rust — Credential & Trust Boundary",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Facta-Dev/beautiful-cli-rust.git",
+      "provider": "github",
+      "revision": "3f276f5bf56e601dcfd725985e1df209db4debba"
+    },
+    "output": "auth-algorithm.workflow.html"
+  },
+  "lanes": [
+    { "id": "input", "label": "Untrusted input" },
+    { "id": "cli", "label": "Command frontend" },
+    { "id": "core", "label": "Headless core" },
+    { "id": "ports", "label": "Adapters & platform" },
+    { "id": "server", "label": "Backend API" }
+  ],
+  "phases": [
+    { "id": "read", "label": "Establish the credential", "fromCol": 0, "toCol": 1 },
+    { "id": "attach", "label": "Attach and call", "fromCol": 2, "toCol": 3, "variant": "emphasis" },
+    { "id": "decide", "label": "Let the server decide", "fromCol": 4, "toCol": 5 }
+  ],
+  "mainPath": ["invoke", "parse", "secret", "attach", "authorize", "envelope", "map", "report"],
+  "nodes": [
+    {
+      "id": "invoke",
+      "lane": "input",
+      "col": 0,
+      "type": "external",
+      "label": "User or CI runs it",
+      "sublabel": "argv · env · stdin",
+      "sources": [{ "path": "skills/cli-rust-best-practices/SKILL.md", "line": 32, "end_line": 60 }]
+    },
+    {
+      "id": "parse",
+      "lane": "cli",
+      "col": 1,
+      "type": "backend",
+      "label": "clap parses",
+      "sublabel": "no secret on argv",
+      "sources": [{ "path": "skills/cli-rust-best-practices/SKILL.md", "line": 240, "end_line": 261 }]
+    },
+    {
+      "id": "secret",
+      "lane": "ports",
+      "col": 2,
+      "type": "database",
+      "label": "Keystore read",
+      "sublabel": "keyring · env is a CI path",
+      "sources": [{ "path": "skills/cli-rust-best-practices/SKILL.md", "line": 240, "end_line": 261 }]
+    },
+    {
+      "id": "attach",
+      "lane": "core",
+      "col": 2,
+      "type": "backend",
+      "label": "Core attaches it",
+      "sublabel": "typed credential · never logged",
+      "sources": [{ "path": "skills/cli-rust-best-practices/SKILL.md", "line": 240, "end_line": 261 }]
+    },
+    {
+      "id": "authorize",
+      "lane": "server",
+      "col": 3,
+      "type": "security",
+      "label": "Server authorizes",
+      "sublabel": "the CLI never grants",
+      "sources": [{ "path": "skills/cli-rust-best-practices/SKILL.md", "line": 240, "end_line": 261 }]
+    },
+    {
+      "id": "envelope",
+      "lane": "server",
+      "col": 4,
+      "type": "backend",
+      "label": "Envelope",
+      "sublabel": "{ code · message · correlationId }",
+      "sources": [{ "path": "skills/cli-rust-best-practices/SKILL.md", "line": 120, "end_line": 137 }]
+    },
+    {
+      "id": "map",
+      "lane": "core",
+      "col": 4,
+      "type": "backend",
+      "label": "Map to exit code",
+      "sublabel": "3 auth · 4 forbidden · one place",
+      "sources": [
+        { "path": "skills/cli-rust-best-practices/SKILL.md", "line": 80, "end_line": 119 },
+        { "path": "lints/engine.py", "line": 116, "end_line": 117 }
+      ]
+    },
+    {
+      "id": "report",
+      "lane": "cli",
+      "col": 5,
+      "type": "frontend",
+      "label": "Diagnostic to stderr",
+      "sublabel": "never the secret",
+      "sources": [{ "path": "skills/cli-rust-best-practices/SKILL.md", "line": 80, "end_line": 119 }]
+    }
+  ],
+  "edges": [
+    { "id": "a1", "from": "invoke", "to": "parse" },
+    { "id": "a2", "from": "parse", "to": "secret", "label": "read the credential" },
+    { "id": "a3", "from": "secret", "to": "attach", "label": "token" },
+    { "id": "a4", "from": "attach", "to": "authorize", "label": "request + credential", "variant": "emphasis" },
+    { "id": "a5", "from": "authorize", "to": "envelope", "label": "200 · 401 · 403" },
+    { "id": "a6", "from": "envelope", "to": "map", "label": "normalized envelope" },
+    { "id": "a7", "from": "map", "to": "report", "label": "exit code" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Auth maps to the credential boundary",
+      "items": [
+        "a CLI has no login screen, so the auth role is adapted to the credential and trust boundary: the token lives in the OS keystore (keyring), never on argv, in a stream or in a log",
+        "an env var is a CI path, not the default — secrets-redacted (CLI_RUST §10.1) fires on a --token-style flag and on a secret printed to a stream",
+        "the CLI never grants permissions on its own: it may hide an action, but the API rejects the request regardless of what the client renders"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Exit codes are the answer channel",
+      "items": [
+        "exit code 3 means authentication missing, invalid or expired; 4 means authorization denied — a forbidden state, never a retry",
+        "errors travel as typed values (thiserror enums) and map to a code in exactly one place, never as a std::process::exit(literal) in the middle of a function",
+        "the whole table (0-11, 130, 143) is a versioned contract; changing a code is a breaking change, and the engine's DOCUMENTED_EXIT_CODES pins it"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "The wider trust boundary",
+      "items": [
+        "untrusted text — server payloads, file contents, filenames — passes through sanitize_terminal_text before it is rendered, so no CSI/OSC/DCS reaches the terminal raw",
+        "command injection is stopped at the shell boundary: subprocesses are spawned with an argument array (Command::new(prog).args([...])), never a shell string",
+        "path containment: every user-supplied path is canonicalized and checked with starts_with() against the permitted root before it is read or written"
+      ]
+    }
+  ]
+}
