@@ -36,7 +36,7 @@ REF_MENTION_RE = re.compile(
     r"(?<![A-Za-z0-9._-])references/([A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*)"
 )
 FILES_REF_RE = re.compile(
-    r"(?<![/\w])files/([A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*)"
+    r"(?<![/\w])(?:\./)?files/([A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*)"
 )
 GRADER_NAME_RE = re.compile(r"^(\d+)-.+\.md$")
 HEADING_RE = re.compile(r"^## \[([^\]]+)\]")
@@ -255,8 +255,9 @@ class YamlParser:
                 break
             chunks.append(line[content_indent:])
             self.i += 1
-        while chunks and chunks[-1] == "":
-            chunks.pop()
+        if chomp != "+":
+            while chunks and chunks[-1] == "":
+                chunks.pop()
         lines = [c if c is not None else "" for c in chunks]
         if folded:
             text = _fold_block(lines)
@@ -910,6 +911,9 @@ class Checker:
         hit = self._reference_hit(target, skill_dirs)
         if hit is not None:
             resolved_refs.append(hit)
+            return
+        if not target.is_relative_to(self.root):
+            self.add(path, line, "link escapes the repository: %s" % url)
 
     def _check_doc_links(
         self, path: Path, text: str, skill_dirs: Sequence[Path]
