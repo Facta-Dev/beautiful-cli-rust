@@ -6,6 +6,7 @@ All notable changes to this project are listed here. Versions follow
 
 ## [Unreleased]
 
+- Added an Open Code Review (`ocr`) pre-pass to the `review` skill: `ocr delegate preview|rule` selects the reviewable files and seeds the rule set, and a native `ocr review --model <tier>` pass can fold its line-level findings into the verdict.
 - Nothing yet.
 
 ## [0.1.0]
