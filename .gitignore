@@ -13,3 +13,4 @@ graphify-out/
 .ruff_cache/
 *.pyc
 *.pyo
+.claude/.costs.json.*
